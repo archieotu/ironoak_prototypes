@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IronOak Internal — Actuary &amp; Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Shared */
+  --gold: #C9A84C;
+  --gold-light: #E8C96A;
+  --gold-dim: rgba(201,168,76,0.15);
+  --green: #2D6A4F;
+  --green-light: #40916C;
+  --amber: #E8923A;
+  --red: #C94C4C;
+  --border-light: rgba(255,255,255,0.08);
+
+  /* Actuary — deep navy dark mode */
+  --act-bg: #0D1520;
+  --act-surface: #131E2E;
+  --act-surface-2: #1A2840;
+  --act-surface-3: #1F3050;
+  --act-navy: #1C2B4A;
+  --act-text: #E8E4DC;
+  --act-text-muted: #7A8FA8;
+  --act-text-dim: #4A5F78;
+  --act-border: rgba(255,255,255,0.07);
+  --act-accent: #C9A84C;
+
+  /* Admin — charcoal + warm off-white */
+  --adm-bg: #F5F2EC;
+  --adm-surface: #FFFFFF;
+  --adm-surface-2: #F0EDE6;
+  --adm-navy: #1C2B4A;
+  --adm-text: #1C2B4A;
+  --adm-text-muted: #7A7468;
+  --adm-border: #D9D4C8;
+  --adm-accent: #C9A84C;
+  --sidebar-w: 200px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Jost', sans-serif; overflow: hidden; }
+
+/* ── APP SHELL ── */
+.app { display: flex; height: 100vh; }
+.sidebar { width: var(--sidebar-w); display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto; transition: background 0.3s; }
+.main-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.main { flex: 1; overflow-y: auto; }
+
+/* ── ROLE SWITCHER BAR ── */
+.role-bar {
+  height: 44px; display: flex; align-items: center; padding: 0 20px; gap: 0;
+  border-bottom: 1px solid var(--act-border); flex-shrink: 0;
+  transition: background 0.3s, border-color 0.3s;
+}
+.role-bar.actuary-mode { background: #0D1520; border-color: rgba(255,255,255,0.07); }
+.role-bar.admin-mode { background: #1C2B4A; border-color: rgba(255,255,255,0.1); }
+
+.role-label { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-right: 14px; }
+.role-pills { display: flex; gap: 3px; }
+.role-pill {
+  padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; color: rgba(255,255,255,0.4);
+  border: 1px solid transparent;
+}
+.role-pill:hover { color: rgba(255,255,255,0.7); }
+.role-pill.active-act { background: rgba(201,168,76,0.2); color: var(--gold); border-color: rgba(201,168,76,0.3); }
+.role-pill.active-adm { background: rgba(255,255,255,0.12); color: white; border-color: rgba(255,255,255,0.2); }
+
+.role-bar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.role-bar-right .wordmark { font-family: 'Playfair Display', serif; font-size: 14px; color: white; opacity: 0.6; }
+.role-bar-right .wordmark span { color: var(--gold); opacity: 1; }
+.role-bar-right .env-badge { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; padding: 2px 7px; border-radius: 3px; background: rgba(201,76,76,0.25); color: #E88080; border: 1px solid rgba(201,76,76,0.3); }
+
+/* ══════════════════════════════════════
+   ACTUARY SIDEBAR
+══════════════════════════════════════ */
+.sidebar.actuary {
+  background: var(--act-surface);
+  border-right: 1px solid var(--act-border);
+}
+.act-sidebar-header { padding: 18px 16px 14px; border-bottom: 1px solid var(--act-border); }
+.act-sidebar-header .role-tag { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
+.act-sidebar-header .user-name { font-size: 13px; font-weight: 500; color: var(--act-text); }
+.act-sidebar-header .user-cred { font-size: 10px; color: var(--act-text-muted); margin-top: 1px; }
+
+.act-sidebar-section { padding: 10px 16px 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; color: var(--act-text-dim); text-transform: uppercase; }
+.act-sidebar-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 16px; font-size: 12px; color: var(--act-text-muted);
+  cursor: pointer; transition: all 0.15s; border-left: 2px solid transparent;
+}
+.act-sidebar-item:hover { color: var(--act-text); background: rgba(255,255,255,0.03); }
+.act-sidebar-item.active { color: var(--gold); background: rgba(201,168,76,0.06); border-left-color: var(--gold); }
+.act-sidebar-item .icon { width: 14px; text-align: center; font-size: 12px; }
+.act-sidebar-divider { height: 1px; background: var(--act-border); margin: 6px 0; }
+.act-sidebar-footer { margin-top: auto; padding: 12px 16px; border-top: 1px solid var(--act-border); font-size: 10px; color: var(--act-text-dim); }
+
+/* ══════════════════════════════════════
+   ADMIN SIDEBAR
+══════════════════════════════════════ */
+.sidebar.admin {
+  background: var(--adm-navy);
+  border-right: 1px solid rgba(255,255,255,0.06);
+}
+.adm-sidebar-header { padding: 18px 16px 14px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.adm-sidebar-header .role-tag { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 4px; }
+.adm-sidebar-header .user-name { font-size: 13px; font-weight: 500; color: white; }
+.adm-sidebar-header .user-cred { font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 1px; }
+
+.adm-sidebar-section { padding: 10px 16px 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; color: rgba(255,255,255,0.25); text-transform: uppercase; }
+.adm-sidebar-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 16px; font-size: 12px; color: rgba(255,255,255,0.55);
+  cursor: pointer; transition: all 0.15s; border-left: 2px solid transparent;
+}
+.adm-sidebar-item:hover { color: white; background: rgba(255,255,255,0.05); }
+.adm-sidebar-item.active { color: white; background: rgba(201,168,76,0.12); border-left-color: var(--gold); }
+.adm-sidebar-item .icon { width: 14px; text-align: center; font-size: 12px; }
+.adm-sidebar-divider { height: 1px; background: rgba(255,255,255,0.07); margin: 6px 0; }
+
+/* ══════════════════════════════════════
+   SCREEN MANAGER
+══════════════════════════════════════ */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ══════════════════════════════════════
+   ACTUARY SCREENS — DARK MODE
+══════════════════════════════════════ */
+.act-main { background: var(--act-bg); min-height: 100%; }
+.act-topbar {
+  height: 52px; background: var(--act-surface); border-bottom: 1px solid var(--act-border);
+  display: flex; align-items: center; padding: 0 24px; gap: 14px;
+  position: sticky; top: 0; z-index: 10;
+}
+.act-topbar-title { font-family: 'Playfair Display', serif; font-size: 16px; color: var(--act-text); font-weight: 500; }
+.act-topbar-sub { font-size: 11px; color: var(--act-text-muted); margin-top: 1px; }
+.act-topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+.act-page { padding: 22px 24px; }
+
+/* KPI cards — actuary */
+.act-kpi-grid { display: grid; gap: 12px; margin-bottom: 20px; }
+.act-kpi-grid-4 { grid-template-columns: repeat(4,1fr); }
+.act-kpi-grid-3 { grid-template-columns: repeat(3,1fr); }
+.act-kpi {
+  background: var(--act-surface); border: 1px solid var(--act-border);
+  border-radius: 8px; padding: 14px 16px;
+}
+.act-kpi .label { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--act-text-dim); margin-bottom: 6px; }
+.act-kpi .value { font-size: 22px; font-weight: 300; color: var(--act-text); line-height: 1; }
+.act-kpi .value.mono { font-family: 'DM Mono', monospace; font-size: 16px; }
+.act-kpi .value.gold { color: var(--gold); }
+.act-kpi .value.green { color: var(--green-light); }
+.act-kpi .value.amber { color: var(--amber); }
+.act-kpi .sub { font-size: 10px; color: var(--act-text-muted); margin-top: 4px; }
+
+/* Cards — actuary */
+.act-card {
+  background: var(--act-surface); border: 1px solid var(--act-border);
+  border-radius: 8px; padding: 18px 20px;
+}
+.act-card-sm { padding: 12px 16px; }
+.act-section-label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--act-text-dim); margin-bottom: 12px; }
+
+/* Badges — actuary */
+.act-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.07em; }
+.act-badge-gold { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid rgba(201,168,76,0.25); }
+.act-badge-green { background: rgba(45,106,79,0.2); color: #52C788; }
+.act-badge-amber { background: rgba(232,146,58,0.15); color: var(--amber); }
+.act-badge-red { background: rgba(201,76,76,0.15); color: #E87878; }
+.act-badge-dim { background: rgba(255,255,255,0.06); color: var(--act-text-muted); }
+
+/* Tables — actuary */
+.act-table-wrap { overflow-x: auto; }
+.act-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.act-table th { text-align: left; padding: 8px 12px; font-size: 9px; font-weight: 700; letter-spacing: 0.1em; color: var(--act-text-dim); text-transform: uppercase; border-bottom: 1px solid var(--act-border); background: var(--act-surface-2); }
+.act-table td { padding: 10px 12px; border-bottom: 1px solid var(--act-border); color: var(--act-text-muted); vertical-align: middle; }
+.act-table tr:last-child td { border-bottom: none; }
+.act-table tr:hover td { background: rgba(255,255,255,0.02); }
+.mono { font-family: 'DM Mono', monospace; font-size: 11px; }
+
+/* Confidence ring */
+.conf-ring { position: relative; width: 56px; height: 56px; flex-shrink: 0; }
+.conf-ring svg { transform: rotate(-90deg); }
+.conf-ring .conf-val { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; }
+
+/* Pattern rows */
+.pattern-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 0; border-bottom: 1px solid var(--act-border);
+}
+.pattern-row:last-child { border-bottom: none; }
+.pattern-body { flex: 1; }
+.pattern-title { font-size: 12px; font-weight: 500; color: var(--act-text); margin-bottom: 3px; }
+.pattern-detail { font-size: 11px; color: var(--act-text-muted); line-height: 1.5; }
+.pattern-meta { font-size: 10px; color: var(--act-text-dim); margin-top: 4px; }
+
+/* Feedback entry */
+.feedback-row {
+  background: var(--act-surface-2); border: 1px solid var(--act-border);
+  border-radius: 7px; padding: 14px 16px; margin-bottom: 10px;
+}
+.feedback-row.flagged { border-left: 3px solid var(--amber); }
+.feedback-row.confirmed { border-left: 3px solid var(--green-light); }
+.feedback-row.override { border-left: 3px solid var(--red); }
+.feedback-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; gap: 10px; }
+.feedback-id { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--act-text-dim); }
+.feedback-verdict { font-size: 13px; font-weight: 500; color: var(--act-text); }
+.feedback-group { font-size: 11px; color: var(--act-text-muted); margin-top: 2px; }
+.feedback-note { font-size: 11px; color: var(--act-text-muted); background: rgba(255,255,255,0.03); border-radius: 5px; padding: 8px 10px; margin-top: 8px; line-height: 1.6; font-style: italic; }
+.feedback-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+/* Ruleset panel */
+.ruleset-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--act-border);
+}
+.ruleset-row:last-child { border-bottom: none; }
+.ruleset-version { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; color: var(--gold); min-width: 90px; }
+.ruleset-desc { flex: 1; font-size: 11px; color: var(--act-text-muted); line-height: 1.5; }
+.ruleset-date { font-size: 10px; color: var(--act-text-dim); }
+
+/* Tabs — actuary */
+.act-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--act-border); margin-bottom: 18px; }
+.act-tab { padding: 8px 14px; font-size: 11px; cursor: pointer; color: var(--act-text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+.act-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+.act-tab:hover:not(.active) { color: var(--act-text); }
+
+/* Alert banner — actuary */
+.act-alert { border-radius: 6px; padding: 10px 14px; font-size: 11px; margin-bottom: 12px; display: flex; gap: 10px; }
+.act-alert-warn { background: rgba(232,146,58,0.08); border: 1px solid rgba(232,146,58,0.2); color: var(--amber); }
+.act-alert-info { background: rgba(201,168,76,0.06); border: 1px solid rgba(201,168,76,0.15); color: var(--gold); }
+.act-alert-green { background: rgba(45,106,79,0.12); border: 1px solid rgba(45,106,79,0.25); color: #52C788; }
+.act-alert-red { background: rgba(201,76,76,0.1); border: 1px solid rgba(201,76,76,0.2); color: #E87878; }
+
+/* Buttons — actuary */
+.act-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 5px; font-family: 'Jost', sans-serif;
+  font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.15s; border: none;
+}
+.act-btn-gold { background: rgba(201,168,76,0.2); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+.act-btn-gold:hover { background: rgba(201,168,76,0.3); }
+.act-btn-outline { background: transparent; color: var(--act-text-muted); border: 1px solid var(--act-border); }
+.act-btn-outline:hover { color: var(--act-text); border-color: rgba(255,255,255,0.2); }
+.act-btn-green { background: rgba(45,106,79,0.2); color: #52C788; border: 1px solid rgba(45,106,79,0.3); }
+.act-btn-red { background: rgba(201,76,76,0.15); color: #E87878; border: 1px solid rgba(201,76,76,0.25); }
+.act-btn-ghost { background: transparent; color: var(--act-text-muted); border: none; }
+.act-btn-ghost:hover { color: var(--act-text); }
+.act-btn-sm { padding: 4px 10px; font-size: 10px; }
+
+/* form inputs — actuary */
+.act-input, .act-select, .act-textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--act-border);
+  border-radius: 5px; font-family: 'Jost', sans-serif; font-size: 12px;
+  color: var(--act-text); background: var(--act-surface-2); transition: border 0.15s;
+}
+.act-input:focus, .act-select:focus, .act-textarea:focus { outline: none; border-color: rgba(201,168,76,0.4); }
+.act-input option, .act-select option { background: var(--act-surface-2); }
+.act-textarea { min-height: 80px; resize: vertical; }
+.act-form-label { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--act-text-dim); margin-bottom: 5px; }
+.act-form-hint { font-size: 10px; color: var(--act-text-dim); margin-top: 3px; }
+.act-form-group { margin-bottom: 14px; }
+
+/* Confidence score bar */
+.conf-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.conf-bar-label { font-size: 11px; color: var(--act-text-muted); min-width: 130px; }
+.conf-bar-track { flex: 1; height: 6px; background: var(--act-surface-3); border-radius: 3px; overflow: hidden; }
+.conf-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.conf-bar-val { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--act-text-muted); min-width: 38px; text-align: right; }
+
+/* Engine metric row */
+.engine-metric { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--act-border); font-size: 11px; }
+.engine-metric:last-child { border-bottom: none; }
+.engine-metric .em-label { color: var(--act-text-muted); }
+.engine-metric .em-val { font-family: 'DM Mono', monospace; color: var(--act-text); }
+
+/* Upload zone — actuary */
+.act-upload-zone {
+  border: 2px dashed var(--act-border); border-radius: 8px; padding: 32px;
+  text-align: center; cursor: pointer; transition: all 0.2s;
+}
+.act-upload-zone:hover { border-color: rgba(201,168,76,0.4); background: rgba(201,168,76,0.02); }
+
+/* ══════════════════════════════════════
+   ADMIN SCREENS — LIGHT MODE
+══════════════════════════════════════ */
+.adm-main { background: var(--adm-bg); min-height: 100%; }
+.adm-topbar {
+  height: 52px; background: white; border-bottom: 1px solid var(--adm-border);
+  display: flex; align-items: center; padding: 0 24px; gap: 14px;
+  position: sticky; top: 0; z-index: 10;
+}
+.adm-topbar-title { font-family: 'Playfair Display', serif; font-size: 16px; color: var(--adm-navy); font-weight: 500; }
+.adm-topbar-sub { font-size: 11px; color: var(--adm-text-muted); margin-top: 1px; }
+.adm-topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+.adm-page { padding: 22px 24px; }
+
+/* KPI — admin */
+.adm-kpi-grid { display: grid; gap: 14px; margin-bottom: 20px; }
+.adm-kpi-grid-4 { grid-template-columns: repeat(4,1fr); }
+.adm-kpi-grid-3 { grid-template-columns: repeat(3,1fr); }
+.adm-kpi { background: white; border: 1px solid var(--adm-border); border-radius: 8px; padding: 16px 18px; }
+.adm-kpi .label { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--adm-text-muted); margin-bottom: 6px; }
+.adm-kpi .value { font-size: 24px; font-weight: 300; color: var(--adm-navy); line-height: 1; }
+.adm-kpi .value.mono { font-family: 'DM Mono', monospace; font-size: 18px; }
+.adm-kpi .sub { font-size: 10px; color: var(--adm-text-muted); margin-top: 4px; }
+.adm-kpi .trend-up { color: var(--green); font-size: 10px; font-weight: 600; }
+
+/* Cards — admin */
+.adm-card { background: white; border: 1px solid var(--adm-border); border-radius: 8px; padding: 18px 20px; }
+.adm-section-label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--adm-text-muted); margin-bottom: 12px; }
+
+/* Badges — admin */
+.adm-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.07em; }
+.adm-badge-green { background: rgba(45,106,79,0.1); color: var(--green); }
+.adm-badge-amber { background: rgba(232,146,58,0.12); color: var(--amber); }
+.adm-badge-red { background: rgba(201,76,76,0.1); color: var(--red); }
+.adm-badge-navy { background: rgba(28,43,74,0.08); color: var(--adm-navy); }
+.adm-badge-gold { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+
+/* Tables — admin */
+.adm-table-wrap { overflow-x: auto; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.adm-table th { text-align: left; padding: 8px 12px; font-size: 9px; font-weight: 700; letter-spacing: 0.1em; color: var(--adm-text-muted); text-transform: uppercase; border-bottom: 1px solid var(--adm-border); background: #FDFAF5; }
+.adm-table td { padding: 10px 12px; border-bottom: 1px solid #F0EDE6; color: #4A4540; vertical-align: middle; }
+.adm-table tr:last-child td { border-bottom: none; }
+.adm-table tr:hover td { background: #FDFAF5; }
+
+/* Buttons — admin */
+.adm-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 5px; font-family: 'Jost', sans-serif;
+  font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.15s; border: none;
+}
+.adm-btn-primary { background: var(--adm-navy); color: white; }
+.adm-btn-primary:hover { background: #2A3F66; }
+.adm-btn-outline { background: transparent; color: var(--adm-navy); border: 1px solid var(--adm-border); }
+.adm-btn-outline:hover { border-color: var(--adm-navy); }
+.adm-btn-ghost { background: transparent; color: var(--adm-text-muted); border: none; }
+.adm-btn-ghost:hover { color: var(--adm-navy); }
+.adm-btn-sm { padding: 4px 10px; font-size: 10px; }
+
+/* Alerts — admin */
+.adm-alert { border-radius: 6px; padding: 10px 14px; font-size: 11px; margin-bottom: 12px; display: flex; gap: 10px; }
+.adm-alert-warn { background: rgba(232,146,58,0.08); border: 1px solid rgba(232,146,58,0.2); color: #7A4A1A; }
+.adm-alert-info { background: rgba(28,43,74,0.06); border: 1px solid rgba(28,43,74,0.15); color: var(--adm-navy); }
+.adm-alert-red { background: rgba(201,76,76,0.08); border: 1px solid rgba(201,76,76,0.2); color: var(--red); }
+
+/* Churn risk cell */
+.churn-low { color: var(--green); font-weight: 600; font-size: 10px; }
+.churn-mod { color: var(--amber); font-weight: 600; font-size: 10px; }
+.churn-high { color: var(--red); font-weight: 600; font-size: 10px; }
+
+/* Inline expand row */
+.broker-expand {
+  background: #FAFAF7; border-top: 1px solid var(--adm-border);
+}
+.broker-expand td { padding: 14px 16px; }
+
+/* Agent status dot */
+.agent-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.agent-dot.up { background: var(--green-light); }
+.agent-dot.warn { background: var(--amber); }
+.agent-dot.down { background: var(--red); animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* Engine health bar */
+.health-segment { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--adm-border); font-size: 11px; }
+.health-segment:last-child { border-bottom: none; }
+.health-segment .hs-label { flex: 1; color: #4A4540; }
+.health-segment .hs-val { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--adm-text-muted); }
+
+/* Toggle switch */
+.toggle-wrap { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.toggle { position: relative; width: 32px; height: 18px; cursor: pointer; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; inset: 0; background: #D9D4C8; border-radius: 18px; transition: 0.2s; }
+.toggle-slider:before { content: ''; position: absolute; width: 12px; height: 12px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s; }
+.toggle input:checked + .toggle-slider { background: var(--green); }
+.toggle input:checked + .toggle-slider:before { transform: translateX(14px); }
+
+/* Revenue chart bars */
+.rev-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.rev-bar-label { font-size: 10px; color: var(--adm-text-muted); min-width: 90px; }
+.rev-bar-track { flex: 1; height: 10px; background: #F0EDE6; border-radius: 5px; overflow: hidden; }
+.rev-bar-fill { height: 100%; border-radius: 5px; }
+.rev-bar-val { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--adm-navy); min-width: 55px; text-align: right; }
+
+/* Tabs — admin */
+.adm-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--adm-border); margin-bottom: 18px; }
+.adm-tab { padding: 8px 14px; font-size: 12px; cursor: pointer; color: var(--adm-text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+.adm-tab.active { color: var(--adm-navy); border-bottom-color: var(--adm-navy); }
+.adm-tab:hover:not(.active) { color: var(--adm-navy); }
+
+/* Sensitivity toggle */
+.sensitivity-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; background: rgba(28,43,74,0.04);
+  border: 1px solid var(--adm-border); border-radius: 5px;
+  font-size: 11px; color: var(--adm-text-muted);
+}
+
+/* Error log */
+.err-row { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid #F0EDE6; font-size: 11px; }
+.err-row:last-child { border-bottom: none; }
+.err-time { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--adm-text-muted); min-width: 120px; }
+.err-level { min-width: 50px; }
+.err-msg { color: #4A4540; flex: 1; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.2); border-radius: 3px; }
+
+/* Demo nav */
+.demo-nav {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+  background: #0D1520; color: white; border-radius: 24px; padding: 8px 16px;
+  display: flex; align-items: center; gap: 10px; font-size: 11px; z-index: 200;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+}
+.demo-nav button { background: rgba(255,255,255,0.1); border: none; color: white; border-radius: 4px; padding: 4px 10px; font-size: 10px; cursor: pointer; font-family: 'Jost', sans-serif; }
+.demo-nav button:hover { background: rgba(255,255,255,0.2); }
+.demo-nav .screen-label { opacity: 0.6; min-width: 180px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- ═══════════════════════════════════
+     SIDEBAR (role-switched)
+═══════════════════════════════════ -->
+<nav class="sidebar actuary" id="sidebar">
+
+  <!-- ACTUARY SIDEBAR -->
+  <div id="act-sidebar-inner">
+    <div class="act-sidebar-header">
+      <div class="role-tag">Actuary Portal</div>
+      <div class="user-name">Dr. Renata Voss, FCAS</div>
+      <div class="user-cred">Chief Actuary · IronOak</div>
+    </div>
+    <div class="act-sidebar-section">Intelligence</div>
+    <div class="act-sidebar-item active" onclick="goTo('a1-dashboard')">
+      <span class="icon">◈</span> Decision Intelligence
+    </div>
+    <div class="act-sidebar-item" onclick="goTo('a2-feedback')">
+      <span class="icon">⊘</span> Feedback Patterns
+    </div>
+    <div class="act-sidebar-divider"></div>
+    <div class="act-sidebar-section">Engine</div>
+    <div class="act-sidebar-item" onclick="goTo('a3-ruleset')">
+      <span class="icon">≡</span> Ruleset &amp; Library
+    </div>
+    <div class="act-sidebar-footer">
+      Engine v2026.5 · RS-2026.3 · LL-2026.2
+    </div>
+  </div>
+
+  <!-- ADMIN SIDEBAR (hidden by default) -->
+  <div id="adm-sidebar-inner" style="display:none;">
+    <div class="adm-sidebar-header">
+      <div class="role-tag">Admin Portal</div>
+      <div class="user-name" style="color:white;">Archie</div>
+      <div class="user-cred">Founder · IronOak</div>
+    </div>
+    <div class="adm-sidebar-section">Platform</div>
+    <div class="adm-sidebar-item active" onclick="goTo('ad1-revenue')">
+      <span class="icon">$</span> Revenue
+    </div>
+    <div class="adm-sidebar-item" onclick="goTo('ad2-brokers')">
+      <span class="icon">◫</span> Advisor Accounts
+    </div>
+    <div class="adm-sidebar-divider"></div>
+    <div class="adm-sidebar-section">System</div>
+    <div class="adm-sidebar-item" onclick="goTo('ad3-engine')">
+      <span class="icon">⚡</span> Engine Health
+    </div>
+  </div>
+
+</nav>
+
+<!-- ═══════════════════════════════════
+     MAIN CONTENT
+═══════════════════════════════════ -->
+<div class="main-wrap">
+
+  <!-- ROLE SWITCHER BAR -->
+  <div class="role-bar actuary-mode" id="roleBar">
+    <span class="role-label">View as</span>
+    <div class="role-pills">
+      <div class="role-pill active-act" id="pill-act" onclick="switchRole('actuary')">⬡ Actuary</div>
+      <div class="role-pill" id="pill-adm" onclick="switchRole('admin')">⬡ Admin</div>
+    </div>
+    <div class="role-bar-right">
+      <div class="wordmark">Iron<span>Oak</span></div>
+      <div class="env-badge">INTERNAL</div>
+    </div>
+  </div>
+
+  <main class="main" id="mainContent">
+
+<!-- ══════════════════════════════════════
+     A1 — FUNDING DECISION INTELLIGENCE
+══════════════════════════════════════ -->
+<div class="screen active" id="screen-a1-dashboard">
+<div class="act-main">
+  <div class="act-topbar">
+    <div>
+      <div class="act-topbar-title">Funding Decision Intelligence</div>
+      <div class="act-topbar-sub">Engine output analysis · Pattern recognition · Confidence scoring</div>
+    </div>
+    <div class="act-topbar-right">
+      <span class="mono" style="font-size:10px;color:var(--act-text-dim);">Engine v2026.5 · RS-2026.3</span>
+      <div style="width:28px;height:28px;border-radius:50%;background:rgba(201,168,76,0.2);border:1px solid rgba(201,168,76,0.3);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--gold);">RV</div>
+    </div>
+  </div>
+  <div class="act-page">
+
+    <div class="act-kpi-grid act-kpi-grid-4" style="margin-bottom:20px;">
+      <div class="act-kpi">
+        <div class="label">Total Runs (30d)</div>
+        <div class="value">47</div>
+        <div class="sub">↑ 12 vs prior 30d</div>
+      </div>
+      <div class="act-kpi">
+        <div class="label">Avg Confidence</div>
+        <div class="value gold">91.4%</div>
+        <div class="sub">Engine self-reported</div>
+      </div>
+      <div class="act-kpi">
+        <div class="label">Flagged for Review</div>
+        <div class="value amber">3</div>
+        <div class="sub">Actuary queue</div>
+      </div>
+      <div class="act-kpi">
+        <div class="label">Decision Distribution</div>
+        <div class="value green" style="font-size:14px;font-weight:500;line-height:1.4;">GO 51% · COND 38% · NO 11%</div>
+      </div>
+    </div>
+
+    <!-- Confidence breakdown -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+      <div class="act-card">
+        <div class="act-section-label">Confidence Score Distribution — Last 47 Runs</div>
+        <div style="margin-bottom:12px;">
+          <div class="conf-bar-row">
+            <div class="conf-bar-label">95–100% (High)</div>
+            <div class="conf-bar-track"><div class="conf-bar-fill" style="width:72%;background:var(--green-light);"></div></div>
+            <div class="conf-bar-val">34 runs</div>
+          </div>
+          <div class="conf-bar-row">
+            <div class="conf-bar-label">85–94% (Good)</div>
+            <div class="conf-bar-track"><div class="conf-bar-fill" style="width:21%;background:var(--gold);"></div></div>
+            <div class="conf-bar-val">10 runs</div>
+          </div>
+          <div class="conf-bar-row">
+            <div class="conf-bar-label">70–84% (Review)</div>
+            <div class="conf-bar-track"><div class="conf-bar-fill" style="width:6%;background:var(--amber);"></div></div>
+            <div class="conf-bar-val">3 runs</div>
+          </div>
+          <div class="conf-bar-row">
+            <div class="conf-bar-label">Below 70% (Flag)</div>
+            <div class="conf-bar-track"><div class="conf-bar-fill" style="width:0%;background:var(--red);"></div></div>
+            <div class="conf-bar-val">0 runs</div>
+          </div>
+        </div>
+        <div class="act-alert act-alert-green" style="margin-bottom:0;">
+          <span>✓</span> No runs below 70% confidence in the last 30 days. Engine performing within expected parameters.
+        </div>
+      </div>
+
+      <div class="act-card">
+        <div class="act-section-label">Decision Mix — By Industry</div>
+        <div class="act-table-wrap">
+          <table class="act-table">
+            <thead><tr><th>Industry</th><th>Runs</th><th>GO</th><th>COND</th><th>NO-GO</th><th>Avg Conf</th></tr></thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--act-text);">Hospitality</td>
+                <td>14</td><td style="color:#52C788;">7</td><td style="color:var(--amber);">6</td><td style="color:#E87878;">1</td>
+                <td class="mono" style="color:var(--gold);">88.4%</td>
+              </tr>
+              <tr>
+                <td style="color:var(--act-text);">Construction</td>
+                <td>11</td><td style="color:#52C788;">8</td><td style="color:var(--amber);">3</td><td style="color:#E87878;">0</td>
+                <td class="mono" style="color:var(--gold);">94.1%</td>
+              </tr>
+              <tr>
+                <td style="color:var(--act-text);">Healthcare</td>
+                <td>9</td><td style="color:#52C788;">6</td><td style="color:var(--amber);">2</td><td style="color:#E87878;">1</td>
+                <td class="mono" style="color:var(--gold);">92.8%</td>
+              </tr>
+              <tr>
+                <td style="color:var(--act-text);">Staffing</td>
+                <td>8</td><td style="color:#52C788;">3</td><td style="color:var(--amber);">4</td><td style="color:#E87878;">1</td>
+                <td class="mono" style="color:var(--amber);">82.2%</td>
+              </tr>
+              <tr>
+                <td style="color:var(--act-text);">Prof. Services</td>
+                <td>5</td><td style="color:#52C788;">4</td><td style="color:var(--amber);">1</td><td style="color:#E87878;">0</td>
+                <td class="mono" style="color:var(--gold);">96.7%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="act-alert act-alert-warn" style="margin-top:10px;margin-bottom:0;font-size:10px;">
+          <span>⚠</span> Staffing industry shows lower avg confidence (82.2%). Atypical W-2 patterns — review flagged runs.
+        </div>
+      </div>
+    </div>
+
+    <!-- Pattern recognition -->
+    <div class="act-card" style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div class="act-section-label" style="margin:0;">Emerging Patterns — Actuary Review Queue</div>
+        <span class="act-badge act-badge-amber">3 FLAGGED</span>
+      </div>
+
+      <div class="pattern-row">
+        <div class="conf-ring">
+          <svg width="56" height="56" viewBox="0 0 56 56">
+            <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="5"/>
+            <circle cx="28" cy="28" r="22" fill="none" stroke="var(--amber)" stroke-width="5" stroke-dasharray="138.2" stroke-dashoffset="34.5" stroke-linecap="round"/>
+          </svg>
+          <div class="conf-val" style="color:var(--amber);">75%</div>
+        </div>
+        <div class="pattern-body">
+          <div class="pattern-title">Staffing Industry — Multi-State W-2 Aggregation Edge Case</div>
+          <div class="pattern-detail">4 staffing firm runs in last 14 days where employees have W-2 income across multiple states. Engine applying single-state W-2 threshold — may undercount total compensation. Affects W-2 safe harbor calculation only.</div>
+          <div class="pattern-meta">IO-2026-0831 · IO-2026-0835 · IO-2026-0839 · IO-2026-0841 · Broker: 3 firms</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0;">
+          <span class="act-badge act-badge-amber">REVIEW</span>
+          <button class="act-btn act-btn-outline act-btn-sm" onclick="goTo('a2-feedback')">Review →</button>
+        </div>
+      </div>
+
+      <div class="pattern-row">
+        <div class="conf-ring">
+          <svg width="56" height="56" viewBox="0 0 56 56">
+            <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="5"/>
+            <circle cx="28" cy="28" r="22" fill="none" stroke="var(--amber)" stroke-width="5" stroke-dasharray="138.2" stroke-dashoffset="27.6" stroke-linecap="round"/>
+          </svg>
+          <div class="conf-val" style="color:var(--amber);">80%</div>
+        </div>
+        <div class="pattern-body">
+          <div class="pattern-title">Age-Concentrated Workforces — Renewal Sensitivity Underweighted</div>
+          <div class="pattern-detail">3 hospitality groups with 20%+ employees aged 50+ receiving same market volatility score as age-balanced workforces. Age-correlated SLCSP premium increases may materially affect compliance at renewal — model may be underweighting this cohort risk.</div>
+          <div class="pattern-meta">IO-2026-0847 (PeachState) · IO-2026-0812 · IO-2026-0798 · Hospitality cluster</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0;">
+          <span class="act-badge act-badge-amber">REVIEW</span>
+          <button class="act-btn act-btn-outline act-btn-sm" onclick="goTo('a2-feedback')">Review →</button>
+        </div>
+      </div>
+
+      <div class="pattern-row">
+        <div class="conf-ring">
+          <svg width="56" height="56" viewBox="0 0 56 56">
+            <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="5"/>
+            <circle cx="28" cy="28" r="22" fill="none" stroke="#52C788" stroke-width="5" stroke-dasharray="138.2" stroke-dashoffset="13.8" stroke-linecap="round"/>
+          </svg>
+          <div class="conf-val" style="color:#52C788;">90%</div>
+        </div>
+        <div class="pattern-body">
+          <div class="pattern-title">QSEHRA → ICHRA Migration — Contribution Carryover Logic</div>
+          <div class="pattern-detail">2 groups migrating from QSEHRA to ICHRA. Engine correctly modeling new contribution floor, but carryover period language in memo needs clarification for compliance documentation. Memo language issue only — engine calculation confirmed correct.</div>
+          <div class="pattern-meta">IO-2026-0844 · IO-2026-0846 · Memo language affected only</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0;">
+          <span class="act-badge act-badge-amber">MEMO</span>
+          <button class="act-btn act-btn-outline act-btn-sm" onclick="goTo('a3-ruleset')">Update Language →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent high-confidence runs -->
+    <div class="act-card">
+      <div class="act-section-label" style="margin-bottom:12px;">Recent Runs — High Confidence</div>
+      <div class="act-table-wrap">
+        <table class="act-table">
+          <thead><tr><th>Run ID</th><th>Employer</th><th>Decision</th><th>Confidence</th><th>Employees</th><th>Pass Rate</th><th>Issued</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono" style="color:var(--gold);">IO-2026-0847</td>
+              <td style="color:var(--act-text);">PeachState Hospitality</td>
+              <td><span class="act-badge act-badge-amber">COND. GO</span></td>
+              <td class="mono" style="color:var(--gold);">91.2%</td>
+              <td>83</td>
+              <td class="mono">89.2%</td>
+              <td style="font-size:10px;color:var(--act-text-dim);">Mar 7</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--gold);">IO-2026-0821</td>
+              <td style="color:var(--act-text);">Apex Roofing Services</td>
+              <td><span class="act-badge act-badge-green">GO</span></td>
+              <td class="mono" style="color:#52C788;">98.1%</td>
+              <td>52</td>
+              <td class="mono">100%</td>
+              <td style="font-size:10px;color:var(--act-text-dim);">Mar 5</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--gold);">IO-2026-0801</td>
+              <td style="color:var(--act-text);">Horizon Staffing Solutions</td>
+              <td><span class="act-badge act-badge-amber">COND. GO</span></td>
+              <td class="mono" style="color:var(--amber);">83.4%</td>
+              <td>74</td>
+              <td class="mono">91.9%</td>
+              <td style="font-size:10px;color:var(--act-text-dim);">Feb 18</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--gold);">IO-2026-0788</td>
+              <td style="color:var(--act-text);">BlueSky Architecture</td>
+              <td><span class="act-badge act-badge-green">GO</span></td>
+              <td class="mono" style="color:#52C788;">97.6%</td>
+              <td>27</td>
+              <td class="mono">96.3%</td>
+              <td style="font-size:10px;color:var(--act-text-dim);">Feb 11</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--gold);">IO-2026-0762</td>
+              <td style="color:var(--act-text);">Magnolia Home Health</td>
+              <td><span class="act-badge act-badge-green">GO</span></td>
+              <td class="mono" style="color:#52C788;">99.2%</td>
+              <td>26</td>
+              <td class="mono">100%</td>
+              <td style="font-size:10px;color:var(--act-text-dim);">Jan 28</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     A2 — FEEDBACK PATTERN PANEL
+══════════════════════════════════════ -->
+<div class="screen" id="screen-a2-feedback">
+<div class="act-main">
+  <div class="act-topbar">
+    <div>
+      <div class="act-topbar-title">Feedback Patterns</div>
+      <div class="act-topbar-sub">Actuary review · Engine correction · Decision override log</div>
+    </div>
+    <div class="act-topbar-right">
+      <span class="act-badge act-badge-amber">3 PENDING REVIEW</span>
+      <div style="width:28px;height:28px;border-radius:50%;background:rgba(201,168,76,0.2);border:1px solid rgba(201,168,76,0.3);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--gold);">RV</div>
+    </div>
+  </div>
+  <div class="act-page">
+
+    <div class="act-tabs">
+      <div class="act-tab active">Pending Review (3)</div>
+      <div class="act-tab">Confirmed (18)</div>
+      <div class="act-tab">Overridden (2)</div>
+      <div class="act-tab">All</div>
+    </div>
+
+    <!-- Pending item 1 -->
+    <div class="feedback-row flagged">
+      <div class="feedback-header">
+        <div>
+          <div class="feedback-id">IO-2026-0831 · IO-0835 · IO-0839 · IO-0841</div>
+          <div class="feedback-verdict">Staffing — Multi-State W-2 Aggregation</div>
+          <div class="feedback-group">4 runs · 3 brokers · Confidence: 75% avg · Flagged by engine</div>
+        </div>
+        <span class="act-badge act-badge-amber">PENDING</span>
+      </div>
+      <div style="font-size:11px;color:var(--act-text-muted);line-height:1.7;margin-bottom:10px;">
+        Engine flagged self-uncertainty on W-2 safe harbor calculation where employees have W-2 income across multiple states. Current logic applies the single-state W-2 Box 1 threshold. For multi-state workers, total compensation may be understated, potentially miscategorizing employees as passing the W-2 safe harbor when they may not.
+      </div>
+      <div class="act-form-group">
+        <label class="act-form-label">Actuary Notes</label>
+        <textarea class="act-textarea" placeholder="Enter your assessment and recommended ruleset correction...">Multi-state W-2 aggregation confirmed as edge case. Engine should sum W-2 Box 1 across all states before applying 9.02% threshold. This affects W-2 safe harbor only — FPL and Rate of Pay paths unaffected. Recommend ruleset update RS-2026.4 to add multi-state aggregation logic. 4 affected runs should be flagged for broker re-notification.</textarea>
+      </div>
+      <div class="feedback-actions">
+        <button class="act-btn act-btn-outline act-btn-sm">Escalate to Ruleset Update</button>
+        <button class="act-btn act-btn-gold act-btn-sm" onclick="goTo('a3-ruleset')">Draft RS-2026.4 →</button>
+        <button class="act-btn act-btn-green act-btn-sm">Confirm &amp; Log</button>
+      </div>
+    </div>
+
+    <!-- Pending item 2 -->
+    <div class="feedback-row flagged">
+      <div class="feedback-header">
+        <div>
+          <div class="feedback-id">IO-2026-0847 · IO-0812 · IO-0798 — Pattern</div>
+          <div class="feedback-verdict">Age-Concentrated Workforces — Volatility Scoring</div>
+          <div class="feedback-group">3 runs · 3 brokers · Confidence: 80% avg · Actuary-flagged</div>
+        </div>
+        <span class="act-badge act-badge-amber">PENDING</span>
+      </div>
+      <div style="font-size:11px;color:var(--act-text-muted);line-height:1.7;margin-bottom:10px;">
+        Age cohort analysis across hospitality groups suggests that workforces with 20%+ employees aged 50+ face materially higher renewal premium increases than the market volatility score reflects. Current score (6.4/10 for PeachState) does not apply an age-load multiplier. Actuarially, these groups carry 15–22% higher renewal premium risk per CMS age-band rating data.
+      </div>
+      <div class="act-form-group">
+        <label class="act-form-label">Actuary Notes</label>
+        <textarea class="act-textarea" placeholder="Enter assessment...">Recommend adding age-cohort modifier to market volatility scoring. Groups with 20%+ employees aged 50+ should receive +1.5 to volatility score floor. This will surface more CONDITIONAL GO flags at renewal and prompt brokers to run Optimization earlier. Not a compliance issue today — a predictive risk improvement. Update Tier 2 engine parameters.</textarea>
+      </div>
+      <div class="feedback-actions">
+        <button class="act-btn act-btn-outline act-btn-sm">Mark as Enhancement</button>
+        <button class="act-btn act-btn-gold act-btn-sm">Queue for RS-2026.4</button>
+        <button class="act-btn act-btn-green act-btn-sm">Confirm &amp; Log</button>
+      </div>
+    </div>
+
+    <!-- Pending item 3 -->
+    <div class="feedback-row flagged">
+      <div class="feedback-header">
+        <div>
+          <div class="feedback-id">IO-2026-0844 · IO-0846 — Memo Language</div>
+          <div class="feedback-verdict">QSEHRA → ICHRA Migration — Carryover Period Language</div>
+          <div class="feedback-group">2 runs · 1 broker · Confidence: 90% · Memo language only</div>
+        </div>
+        <span class="act-badge act-badge-amber">MEMO ONLY</span>
+      </div>
+      <div style="font-size:11px;color:var(--act-text-muted);line-height:1.7;margin-bottom:10px;">
+        Engine calculation is correct. Memo language in the QSEHRA migration section fails to clearly specify the carryover window for unused QSEHRA balances during the transition period. IRS Notice 2018-88 requires the memo to explicitly address balance handling. Current language is ambiguous — broker could mis-advise employer.
+      </div>
+      <div class="act-form-group">
+        <label class="act-form-label">Actuary Notes</label>
+        <textarea class="act-textarea">Memo language update required for LL-2026.3. Section: "QSEHRA Transition". Add paragraph: employers must notify employees of any unused QSEHRA balance carryover policy (or forfeiture) prior to ICHRA effective date per IRS Notice 2018-88. Engine correct — language library update only. Broker re-issue not required as clarification is informational, not compliance-affecting.</textarea>
+      </div>
+      <div class="feedback-actions">
+        <button class="act-btn act-btn-gold act-btn-sm" onclick="goTo('a3-ruleset')">Update Language Library →</button>
+        <button class="act-btn act-btn-green act-btn-sm">Confirm &amp; Log</button>
+      </div>
+    </div>
+
+    <!-- Confirmed section preview -->
+    <div class="act-card" style="margin-top:6px;">
+      <div class="act-section-label">Recently Confirmed (Last 30 Days)</div>
+      <div class="act-table-wrap">
+        <table class="act-table">
+          <thead><tr><th>Date</th><th>Pattern</th><th>Type</th><th>Action Taken</th><th>Actuary</th></tr></thead>
+          <tbody>
+            <tr><td style="font-size:10px;color:var(--act-text-dim);">Mar 1</td><td style="color:var(--act-text);">Georgia Area 4 premium vintage drift</td><td><span class="act-badge act-badge-dim">MONITORING</span></td><td style="font-size:11px;color:var(--act-text-muted);">Guardrails threshold tightened for Area 4</td><td style="font-size:10px;color:var(--act-text-dim);">RV</td></tr>
+            <tr><td style="font-size:10px;color:var(--act-text-dim);">Feb 22</td><td style="color:var(--act-text);">Rate of Pay — seasonal worker edge case</td><td><span class="act-badge act-badge-gold">RULESET</span></td><td style="font-size:11px;color:var(--act-text-muted);">Added seasonal qualifier to RS-2026.3</td><td style="font-size:10px;color:var(--act-text-dim);">RV</td></tr>
+            <tr><td style="font-size:10px;color:var(--act-text-dim);">Feb 15</td><td style="color:var(--act-text);">FPL threshold — Feb 2026 HHS update</td><td><span class="act-badge act-badge-gold">RULESET</span></td><td style="font-size:11px;color:var(--act-text-muted);">RS-2026.3 deployed with updated FPL values</td><td style="font-size:10px;color:var(--act-text-dim);">RV</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     A3 — RULESET + LANGUAGE LIBRARY
+══════════════════════════════════════ -->
+<div class="screen" id="screen-a3-ruleset">
+<div class="act-main">
+  <div class="act-topbar">
+    <div>
+      <div class="act-topbar-title">Ruleset &amp; Language Library</div>
+      <div class="act-topbar-sub">Independent versioning · Upload or manual entry</div>
+    </div>
+    <div class="act-topbar-right">
+      <span class="mono" style="font-size:10px;color:var(--act-text-dim);">RS-2026.3 · LL-2026.2</span>
+      <div style="width:28px;height:28px;border-radius:50%;background:rgba(201,168,76,0.2);border:1px solid rgba(201,168,76,0.3);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--gold);">RV</div>
+    </div>
+  </div>
+  <div class="act-page">
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+
+      <!-- RULESET TRACK -->
+      <div class="act-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div>
+            <div class="act-section-label" style="margin:0;">Compliance Ruleset</div>
+            <div style="font-size:10px;color:var(--act-text-dim);margin-top:2px;">Engine logic · Safe harbor thresholds · Calculation rules</div>
+          </div>
+          <span class="act-badge act-badge-gold">RS-2026.3 LIVE</span>
+        </div>
+
+        <div class="act-tabs" style="margin-bottom:14px;">
+          <div class="act-tab active">Version History</div>
+          <div class="act-tab">Upload New</div>
+          <div class="act-tab">Manual Edit</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;">
+          <div class="ruleset-row">
+            <div class="ruleset-version">RS-2026.3</div>
+            <div class="ruleset-desc">
+              <div style="color:var(--act-text);font-size:11px;font-weight:500;margin-bottom:2px;">Current Live · Feb 15, 2026</div>
+              FPL values updated per Feb 2026 HHS publication. Seasonal worker Rate of Pay qualifier added. No threshold changes.
+            </div>
+            <span class="act-badge act-badge-green" style="flex-shrink:0;">LIVE</span>
+          </div>
+          <div class="ruleset-row">
+            <div class="ruleset-version">RS-2026.2</div>
+            <div class="ruleset-desc">
+              <div style="color:var(--act-text-muted);font-size:11px;margin-bottom:2px;">Retired · Jan 20, 2026</div>
+              Initial 2026 ruleset. ACA affordability 9.02% confirmed. Base FPL 2025 values.
+            </div>
+            <span class="act-badge act-badge-dim" style="flex-shrink:0;">RETIRED</span>
+          </div>
+          <div class="ruleset-row">
+            <div class="ruleset-version">RS-2025.4</div>
+            <div class="ruleset-desc">
+              <div style="color:var(--act-text-dim);font-size:11px;margin-bottom:2px;">Archived · Dec 31, 2025</div>
+              2025 final ruleset. 9.12% affordability threshold.
+            </div>
+            <span class="act-badge act-badge-dim" style="flex-shrink:0;">ARCHIVED</span>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--act-border);">
+          <div class="act-section-label">Draft RS-2026.4</div>
+          <div class="act-alert act-alert-warn" style="margin-bottom:10px;font-size:10px;">
+            <span>⚠</span> 2 pending feedback items queued for RS-2026.4 — multi-state W-2 and age-cohort volatility modifier
+          </div>
+          <div class="act-form-group" style="margin-bottom:10px;">
+            <label class="act-form-label">Change Summary</label>
+            <textarea class="act-textarea" style="min-height:60px;font-size:11px;">RS-2026.4 — Multi-state W-2 aggregation logic (sum Box 1 across all states); Age-cohort volatility modifier for 50+ concentrated groups (+1.5 floor)</textarea>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="act-btn act-btn-outline act-btn-sm">Save Draft</button>
+            <button class="act-btn act-btn-gold act-btn-sm">Stage for Deployment →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LANGUAGE LIBRARY TRACK -->
+      <div class="act-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div>
+            <div class="act-section-label" style="margin:0;">Language Library</div>
+            <div style="font-size:10px;color:var(--act-text-dim);margin-top:2px;">Memo text · Section templates · Compliance language</div>
+          </div>
+          <span class="act-badge act-badge-gold">LL-2026.2 LIVE</span>
+        </div>
+
+        <div class="act-tabs" style="margin-bottom:14px;">
+          <div class="act-tab active">Version History</div>
+          <div class="act-tab">Upload New</div>
+          <div class="act-tab">Manual Edit</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;">
+          <div class="ruleset-row">
+            <div class="ruleset-version" style="color:var(--gold);">LL-2026.2</div>
+            <div class="ruleset-desc">
+              <div style="color:var(--act-text);font-size:11px;font-weight:500;margin-bottom:2px;">Current Live · Jan 28, 2026</div>
+              Updated affordability explanation language. Added NO-GO advisory section. Improved conditional flag memo wording.
+            </div>
+            <span class="act-badge act-badge-green" style="flex-shrink:0;">LIVE</span>
+          </div>
+          <div class="ruleset-row">
+            <div class="ruleset-version" style="color:var(--act-text-dim);">LL-2026.1</div>
+            <div class="ruleset-desc">
+              <div style="color:var(--act-text-muted);font-size:11px;margin-bottom:2px;">Retired · Jan 10, 2026</div>
+              Initial 2026 language. CMS Final Rule references updated.
+            </div>
+            <span class="act-badge act-badge-dim" style="flex-shrink:0;">RETIRED</span>
+          </div>
+          <div class="ruleset-row">
+            <div class="ruleset-version" style="color:var(--act-text-dim);">LL-2025.3</div>
+            <div class="ruleset-desc">
+              <div style="color:var(--act-text-dim);font-size:11px;margin-bottom:2px;">Archived · Dec 31, 2025</div>
+              2025 final language library.
+            </div>
+            <span class="act-badge act-badge-dim" style="flex-shrink:0;">ARCHIVED</span>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--act-border);">
+          <div class="act-section-label">Draft LL-2026.3</div>
+          <div class="act-alert act-alert-warn" style="margin-bottom:10px;font-size:10px;">
+            <span>⚠</span> 1 pending language update — QSEHRA → ICHRA carryover period clarification (IRS Notice 2018-88)
+          </div>
+          <div class="act-form-group" style="margin-bottom:10px;">
+            <label class="act-form-label">Section to Update</label>
+            <select class="act-select" style="margin-bottom:8px;font-size:11px;">
+              <option>QSEHRA Transition — Carryover Period</option>
+              <option>Executive Summary — Standard</option>
+              <option>Conditional Flags — Broker Guidance</option>
+              <option>Safe Harbor Testing — Methodology</option>
+            </select>
+            <textarea class="act-textarea" style="min-height:70px;font-size:11px;">Employers transitioning from QSEHRA to ICHRA must notify employees of their policy regarding unused QSEHRA balance carryover or forfeiture prior to the ICHRA effective date, per IRS Notice 2018-88. This notice must be provided in writing and retained as part of the plan document.</textarea>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="act-btn act-btn-outline act-btn-sm">Preview in Memo</button>
+            <button class="act-btn act-btn-gold act-btn-sm">Stage for Deployment →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload panel -->
+    <div class="act-card">
+      <div class="act-section-label" style="margin-bottom:14px;">Upload New Version — Either Track</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <div style="font-size:11px;color:var(--act-text-muted);margin-bottom:10px;">Ruleset files are JSON — define thresholds, calculation logic, and safe harbor parameters.</div>
+          <div class="act-upload-zone">
+            <div style="font-size:24px;margin-bottom:8px;">⬡</div>
+            <div style="font-size:12px;font-weight:500;color:var(--act-text);margin-bottom:4px;">Upload RS-2026.4.json</div>
+            <div style="font-size:10px;color:var(--act-text-muted);">.json only · Will be validated before staging</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--act-text-muted);margin-bottom:10px;">Language library files are Markdown — sections keyed by template ID, consumed by Memo Generation Agent.</div>
+          <div class="act-upload-zone">
+            <div style="font-size:24px;margin-bottom:8px;">≡</div>
+            <div style="font-size:12px;font-weight:500;color:var(--act-text);margin-bottom:4px;">Upload LL-2026.3.md</div>
+            <div style="font-size:10px;color:var(--act-text-muted);">.md or .json · Preview before deploy</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     AD1 — REVENUE DASHBOARD
+══════════════════════════════════════ -->
+<div class="screen" id="screen-ad1-revenue">
+<div class="adm-main">
+  <div class="adm-topbar">
+    <div>
+      <div class="adm-topbar-title">Revenue Dashboard</div>
+      <div class="adm-topbar-sub">IronOak Platform · March 2026</div>
+    </div>
+    <div class="adm-topbar-right">
+      <span class="adm-badge adm-badge-green">● Live</span>
+      <div style="width:28px;height:28px;border-radius:50%;background:var(--adm-navy);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:white;">A</div>
+    </div>
+  </div>
+  <div class="adm-page">
+
+    <div class="adm-kpi-grid adm-kpi-grid-4" style="margin-bottom:22px;">
+      <div class="adm-kpi" style="border-top:3px solid var(--gold);">
+        <div class="label">ARR</div>
+        <div class="value mono">$14,400</div>
+        <div class="sub trend-up">12 brokers × $1,200</div>
+      </div>
+      <div class="adm-kpi" style="border-top:3px solid var(--green);">
+        <div class="label">Monthly Guardrails</div>
+        <div class="value mono">$483</div>
+        <div class="sub">161 employees × $3.00</div>
+      </div>
+      <div class="adm-kpi" style="border-top:3px solid var(--adm-navy);">
+        <div class="label">Transaction YTD</div>
+        <div class="value mono">$18,750</div>
+        <div class="sub">Analyze + Optimize fees</div>
+      </div>
+      <div class="adm-kpi" style="border-top:3px solid var(--amber);">
+        <div class="label">Total YTD</div>
+        <div class="value mono">$33,150</div>
+        <div class="sub">All streams combined</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px;">
+      <div class="adm-card">
+        <div class="adm-section-label" style="margin-bottom:14px;">Revenue by Stream — YTD 2026</div>
+        <div class="rev-bar-row">
+          <div class="rev-bar-label">Platform Licenses</div>
+          <div class="rev-bar-track"><div class="rev-bar-fill" style="width:43%;background:var(--gold);"></div></div>
+          <div class="rev-bar-val">$14,400</div>
+        </div>
+        <div class="rev-bar-row">
+          <div class="rev-bar-label">Decision Analysis</div>
+          <div class="rev-bar-track"><div class="rev-bar-fill" style="width:33%;background:var(--adm-navy);"></div></div>
+          <div class="rev-bar-val">$11,250</div>
+        </div>
+        <div class="rev-bar-row">
+          <div class="rev-bar-label">Optimization</div>
+          <div class="rev-bar-track"><div class="rev-bar-fill" style="width:22%;background:var(--adm-navy);opacity:0.6;"></div></div>
+          <div class="rev-bar-val">$7,500</div>
+        </div>
+        <div class="rev-bar-row">
+          <div class="rev-bar-label">Guardrails (PEPM)</div>
+          <div class="rev-bar-track"><div class="rev-bar-fill" style="width:4%;background:var(--green);"></div></div>
+          <div class="rev-bar-val">$1,449</div>
+        </div>
+        <div class="rev-bar-row">
+          <div class="rev-bar-label">NO-GO Advisory</div>
+          <div class="rev-bar-track"><div class="rev-bar-fill" style="width:1%;background:var(--red);opacity:0.6;"></div></div>
+          <div class="rev-bar-val">$375</div>
+        </div>
+
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--adm-border);">
+          <div class="adm-section-label" style="margin-bottom:12px;">Monthly Trend</div>
+          <div style="display:flex;gap:0;align-items:flex-end;height:60px;">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div style="width:100%;background:rgba(28,43,74,0.15);border-radius:3px 3px 0 0;" class="bar-jan"></div>
+              <div style="font-size:9px;color:var(--adm-text-muted);">Jan</div>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div style="width:100%;background:rgba(28,43,74,0.25);border-radius:3px 3px 0 0;" class="bar-feb"></div>
+              <div style="font-size:9px;color:var(--adm-text-muted);">Feb</div>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div style="width:100%;background:var(--adm-navy);border-radius:3px 3px 0 0;" class="bar-mar"></div>
+              <div style="font-size:9px;color:var(--adm-navy);font-weight:600;">Mar</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="adm-card">
+          <div class="adm-section-label">Advisor Cohort</div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;">
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Active Advisors</span><span style="font-weight:600;">12</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Onboarding</span><span style="font-weight:600;color:var(--amber);">2</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Avg Groups/Advisor</span><span>3.1</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Avg Rev/Advisor</span><span style="font-family:'DM Mono',monospace;font-size:10px;">$2,763</span></div>
+            <div style="display:flex;justify-content:space-between;border-top:1px solid var(--adm-border);padding-top:6px;margin-top:2px;"><span style="color:var(--adm-text-muted);">Guardrails Groups</span><span style="color:var(--green);font-weight:600;">7</span></div>
+          </div>
+        </div>
+        <div class="adm-card">
+          <div class="adm-section-label">Projections</div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;">
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Q2 2026 Projected</span><span style="font-family:'DM Mono',monospace;font-size:10px;">~$14K</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Year 1 Target</span><span style="font-family:'DM Mono',monospace;font-size:10px;">$150K</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Guardrails at Scale</span><span style="font-size:10px;color:var(--green);">↑ Growing</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transaction log -->
+    <div class="adm-card">
+      <div class="adm-section-label" style="margin-bottom:12px;">Recent Transactions</div>
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead><tr><th>Date</th><th>Broker</th><th>Type</th><th>Group</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="mono" style="font-size:10px;">Mar 7</td><td>Marcus Calloway</td><td>Decision Analysis</td><td>PeachState Hospitality</td><td class="mono">$750</td><td><span class="adm-badge adm-badge-green">Paid</span></td></tr>
+            <tr><td class="mono" style="font-size:10px;">Mar 5</td><td>Marcus Calloway</td><td>Optimization</td><td>Apex Roofing</td><td class="mono">$1,000</td><td><span class="adm-badge adm-badge-green">Paid</span></td></tr>
+            <tr><td class="mono" style="font-size:10px;">Mar 5</td><td>Marcus Calloway</td><td>Decision Analysis</td><td>Apex Roofing</td><td class="mono">$750</td><td><span class="adm-badge adm-badge-green">Paid</span></td></tr>
+            <tr><td class="mono" style="font-size:10px;">Mar 1</td><td>Multiple</td><td>Guardrails PEPM</td><td>7 groups · 161 ee</td><td class="mono">$483</td><td><span class="adm-badge adm-badge-green">Auto</span></td></tr>
+            <tr><td class="mono" style="font-size:10px;">Feb 18</td><td>Marcus Calloway</td><td>Decision Analysis</td><td>Horizon Staffing</td><td class="mono">$750</td><td><span class="adm-badge adm-badge-green">Paid</span></td></tr>
+            <tr><td class="mono" style="font-size:10px;">Jan 15</td><td>Multiple (12)</td><td>Platform License</td><td>Annual renewal</td><td class="mono">$14,400</td><td><span class="adm-badge adm-badge-green">Paid</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     AD2 — BROKER ACCOUNTS
+══════════════════════════════════════ -->
+<div class="screen" id="screen-ad2-brokers">
+<div class="adm-main">
+  <div class="adm-topbar">
+    <div>
+      <div class="adm-topbar-title">Advisor Accounts</div>
+      <div class="adm-topbar-sub">12 active · 2 onboarding · Engagement risk scoring</div>
+    </div>
+    <div class="adm-topbar-right">
+      <div class="sensitivity-bar">
+        <span>Data:</span>
+        <span id="sensitivity-label" style="font-weight:600;color:var(--adm-navy);">Standard</span>
+        <label class="toggle"><input type="checkbox" id="sensitivityToggle" onchange="toggleSensitivity()"><span class="toggle-slider"></span></label>
+        <span style="color:var(--adm-text-muted);">Anonymized</span>
+      </div>
+      <div style="width:28px;height:28px;border-radius:50%;background:var(--adm-navy);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:white;">A</div>
+    </div>
+  </div>
+  <div class="adm-page">
+
+    <div class="adm-kpi-grid adm-kpi-grid-4" style="margin-bottom:20px;">
+      <div class="adm-kpi"><div class="label">Active Brokers</div><div class="value">12</div><div class="sub trend-up">↑ 2 this month</div></div>
+      <div class="adm-kpi"><div class="label">Churn Risk</div><div class="value" style="color:var(--amber);">2</div><div class="sub">Moderate · Action needed</div></div>
+      <div class="adm-kpi"><div class="label">Avg Groups/Advisor</div><div class="value">3.1</div></div>
+      <div class="adm-kpi"><div class="label">Guardrails Adoption</div><div class="value" style="color:var(--green);">58%</div><div class="sub">7 of 12 advisors</div></div>
+    </div>
+
+    <div class="adm-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div class="adm-section-label" style="margin:0;">All Advisor Accounts</div>
+        <div style="display:flex;gap:8px;">
+          <select style="font-size:11px;padding:4px 8px;border:1px solid var(--adm-border);border-radius:4px;background:white;color:var(--adm-navy);">
+            <option>All Risk Levels</option>
+            <option>High Risk</option>
+            <option>Moderate</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>Broker</th>
+              <th>Tenant ID</th>
+              <th>Groups</th>
+              <th>Last Activity</th>
+              <th>YTD Rev</th>
+              <th>Guardrails</th>
+              <th>Churn Risk</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="brokerTable">
+            <tr onclick="toggleBrokerDetail('marcus')" style="cursor:pointer;">
+              <td>
+                <div style="font-weight:500;color:var(--adm-navy);font-size:12px;" class="broker-name-cell">Marcus Calloway</div>
+                <div style="font-size:10px;color:var(--adm-text-muted);" class="broker-firm-cell">Calloway Benefits Group</div>
+              </td>
+              <td class="mono">CBG-T-00042</td>
+              <td>7</td>
+              <td style="font-size:11px;">Today</td>
+              <td class="mono">$15,900</td>
+              <td><span class="adm-badge adm-badge-green">Active · 161 ee</span></td>
+              <td><span class="churn-low">LOW</span></td>
+              <td><span style="font-size:11px;color:var(--adm-text-muted);" id="marcus-toggle">▼</span></td>
+            </tr>
+            <!-- Marcus expand row -->
+            <tr class="broker-expand" id="marcus-detail" style="display:none;">
+              <td colspan="8">
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;padding:4px 0;">
+                  <div>
+                    <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--adm-text-muted);margin-bottom:6px;">Account Details</div>
+                    <div style="display:flex;flex-direction:column;gap:4px;font-size:11px;">
+                      <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">License</span><span class="mono" style="font-size:10px;">GA-BEN-2019-4471</span></div>
+                      <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">State</span><span>Georgia</span></div>
+                      <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Email</span><span style="font-size:10px;" class="broker-email-cell">marcus@callowaybenefits.com</span></div>
+                      <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Platform License</span><span style="color:var(--green);">Active</span></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--adm-text-muted);margin-bottom:6px;">Usage</div>
+                    <div style="display:flex;flex-direction:column;gap:4px;font-size:11px;">
+                      <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Analyses Run</span><span>12</span></div>
+                      <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Memos Issued</span><span>4</span></div>
+                      <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Guardrails Groups</span><span>4</span></div>
+                      <div style="display:flex;justify-content:space-between;"><span style="color:var(--adm-text-muted);">Last Login</span><span>Today 2:44 PM</span></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--adm-text-muted);margin-bottom:6px;">Actions</div>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                      <button class="adm-btn adm-btn-outline adm-btn-sm" style="width:100%;justify-content:center;" title="Manual outreach only. Automated re-engagement available at 50+ advisors.">Send Message</button>
+                      <button class="adm-btn adm-btn-ghost adm-btn-sm" style="width:100%;justify-content:center;">View Activity Log</button>
+                      <button class="adm-btn adm-btn-ghost adm-btn-sm" style="width:100%;justify-content:center;color:var(--red);">Suspend Account</button>
+                    </div>
+                    <div style="font-size:9px;color:var(--adm-text-muted);margin-top:6px;">Manual outreach only. Automated re-engagement at 50+ advisors.</div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            <tr>
+              <td>
+                <div style="font-weight:500;color:var(--adm-navy);font-size:12px;" class="broker-name-cell">Jennifer Watts</div>
+                <div style="font-size:10px;color:var(--adm-text-muted);" class="broker-firm-cell">Watts Benefits Advisory</div>
+              </td>
+              <td class="mono">WBA-T-00038</td>
+              <td>5</td>
+              <td style="font-size:11px;">Mar 6</td>
+              <td class="mono">$9,250</td>
+              <td><span class="adm-badge adm-badge-green">Active · 94 ee</span></td>
+              <td><span class="churn-low">LOW</span></td>
+              <td><button class="adm-btn adm-btn-ghost adm-btn-sm">▼</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;color:var(--adm-navy);font-size:12px;" class="broker-name-cell">David Park</div>
+                <div style="font-size:10px;color:var(--adm-text-muted);" class="broker-firm-cell">Park Group Benefits</div>
+              </td>
+              <td class="mono">PGB-T-00031</td>
+              <td>2</td>
+              <td style="font-size:11px;">Feb 12</td>
+              <td class="mono">$3,150</td>
+              <td><span style="font-size:10px;color:var(--adm-text-muted);">Not active</span></td>
+              <td><span class="churn-mod">MODERATE</span></td>
+              <td><button class="adm-btn adm-btn-ghost adm-btn-sm">▼</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;color:var(--adm-navy);font-size:12px;" class="broker-name-cell">Sandra Torres</div>
+                <div style="font-size:10px;color:var(--adm-text-muted);" class="broker-firm-cell">Torres Benefits LLC</div>
+              </td>
+              <td class="mono">TBL-T-00029</td>
+              <td>1</td>
+              <td style="font-size:11px;">Jan 30</td>
+              <td class="mono">$1,950</td>
+              <td><span style="font-size:10px;color:var(--adm-text-muted);">Not active</span></td>
+              <td><span class="churn-high">HIGH</span></td>
+              <td><button class="adm-btn adm-btn-ghost adm-btn-sm">▼</button></td>
+            </tr>
+            <tr>
+              <td colspan="8" style="text-align:center;font-size:11px;color:var(--adm-text-muted);padding:12px;">+ 8 more advisor accounts</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="adm-alert adm-alert-warn" style="margin-top:14px;margin-bottom:0;">
+        <span>⚠</span>
+        <div><strong>2 advisors at elevated engagement risk</strong> — David Park (last active Feb 12, no Guardrails) and Sandra Torres (last active Jan 30, 1 group, no Guardrails). Manual outreach recommended. Automated re-engagement feature is on the roadmap at 50+ advisor scale.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     AD3 — ENGINE HEALTH
+══════════════════════════════════════ -->
+<div class="screen" id="screen-ad3-engine">
+<div class="adm-main">
+  <div class="adm-topbar">
+    <div>
+      <div class="adm-topbar-title">Engine Health</div>
+      <div class="adm-topbar-sub">System status · Agent stack · Infrastructure · Error log</div>
+    </div>
+    <div class="adm-topbar-right">
+      <span class="adm-badge adm-badge-green" style="font-size:10px;padding:4px 10px;">● All Systems Operational</span>
+      <div style="width:28px;height:28px;border-radius:50%;background:var(--adm-navy);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:white;">A</div>
+    </div>
+  </div>
+  <div class="adm-page">
+
+    <div class="adm-kpi-grid adm-kpi-grid-4" style="margin-bottom:20px;">
+      <div class="adm-kpi" style="border-left:4px solid var(--green);">
+        <div class="label">Engine Status</div>
+        <div class="value" style="font-size:18px;font-weight:500;color:var(--green);">OPERATIONAL</div>
+        <div class="sub">v2026.5 · RS-2026.3</div>
+      </div>
+      <div class="adm-kpi">
+        <div class="label">Runs Today</div>
+        <div class="value">3</div>
+        <div class="sub">Avg: 4.2/day</div>
+      </div>
+      <div class="adm-kpi">
+        <div class="label">Avg Run Time</div>
+        <div class="value mono">1.4s</div>
+        <div class="sub">p95: 2.1s</div>
+      </div>
+      <div class="adm-kpi">
+        <div class="label">Error Rate (7d)</div>
+        <div class="value" style="color:var(--green);">0.0%</div>
+        <div class="sub">0 errors / 31 runs</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+
+      <!-- 12-Agent Stack -->
+      <div class="adm-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div class="adm-section-label" style="margin:0;">12-Agent Stack Status</div>
+          <span class="adm-badge adm-badge-green">12/12 OPERATIONAL</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0;">
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">1. Structured Intake Agent</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">2. Data Quality / Validation Agent</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">3. Decision Engine Agent</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">4. Optimization Engine Agent</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">5. Confidence / Escalation Agent</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">6. Memo / Output Generation Agent</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">7. Guardrails Monitoring Agent</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">8. Alert Explanation Agent</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">9. Action Recommendation Agent</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">10. Renewal Intelligence Agent</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">11. Benchmark / Pattern Recognition</span><span class="hs-val">OK</span></div>
+          <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">12. Broker Enablement / White-Label</span><span class="hs-val">OK</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <!-- Infrastructure -->
+        <div class="adm-card">
+          <div class="adm-section-label" style="margin-bottom:12px;">Infrastructure</div>
+          <div style="display:flex;flex-direction:column;gap:0;">
+            <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">API Server (Railway)</span><span class="hs-val">Healthy</span></div>
+            <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">Database (Prisma / Postgres)</span><span class="hs-val">Healthy</span></div>
+            <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">Auth (Clerk)</span><span class="hs-val">Healthy</span></div>
+            <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">Payments (Stripe)</span><span class="hs-val">Healthy</span></div>
+            <div class="health-segment"><span class="agent-dot up"></span><span class="hs-label">Premium Data Feed (CMS)</span><span class="hs-val">Current</span></div>
+          </div>
+        </div>
+
+        <!-- Engine-Down Alert Notice -->
+        <div class="adm-card" style="border:1px solid rgba(201,76,76,0.25);background:rgba(201,76,76,0.03);">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <span style="font-size:14px;">⚡</span>
+            <div style="font-size:11px;font-weight:600;color:var(--red);">Engine-Down Alert</div>
+            <span class="adm-badge adm-badge-red" style="margin-left:auto;font-size:9px;">ALWAYS ON</span>
+          </div>
+          <div style="font-size:11px;color:#4A4540;line-height:1.6;">
+            If any agent in the stack reports DOWN status, an immediate alert is sent to <strong>Archie</strong> via SMS, email, and Slack. This alert cannot be disabled, snoozed, or rate-limited. Engine-down is always immediate.
+          </div>
+          <div style="margin-top:10px;font-size:10px;color:var(--adm-text-muted);">Last engine-down event: <span style="color:var(--green);font-weight:600;">None recorded</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;">
+      <!-- Error Log -->
+      <div class="adm-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div class="adm-section-label" style="margin:0;">Error Log — Last 7 Days</div>
+          <span class="adm-badge adm-badge-green">0 ERRORS</span>
+        </div>
+        <div style="display:flex;flex-direction:column;">
+          <div class="err-row">
+            <div class="err-time">Feb 28 · 11:42 AM</div>
+            <div class="err-level"><span class="adm-badge adm-badge-amber" style="font-size:9px;">WARN</span></div>
+            <div class="err-msg">Census validation — unusual age distribution flagged (PSH workforce). Non-blocking. Escalated to confidence agent for scoring adjustment.</div>
+          </div>
+          <div class="err-row">
+            <div class="err-time">Feb 22 · 3:17 PM</div>
+            <div class="err-level"><span class="adm-badge adm-badge-amber" style="font-size:9px;">WARN</span></div>
+            <div class="err-msg">Premium data feed refresh delay — CMS endpoint returned 503. Retry succeeded after 4.2s. No impact on run outcomes.</div>
+          </div>
+          <div class="err-row">
+            <div class="err-time">Feb 15 · 9:01 AM</div>
+            <div class="err-level"><span class="adm-badge adm-badge-navy" style="font-size:9px;">INFO</span></div>
+            <div class="err-msg">RS-2026.3 deployed successfully. FPL table updated. All 7 active Guardrails groups re-validated against new ruleset. Zero compliance state changes.</div>
+          </div>
+          <div style="text-align:center;font-size:11px;color:var(--adm-text-muted);padding:10px 0;">No errors recorded in the past 7 days.</div>
+        </div>
+      </div>
+
+      <!-- Scheduled Jobs -->
+      <div class="adm-card">
+        <div class="adm-section-label" style="margin-bottom:12px;">Scheduled Jobs</div>
+        <div style="display:flex;flex-direction:column;gap:0;">
+          <div class="health-segment">
+            <span class="agent-dot up"></span>
+            <div style="flex:1;">
+              <div style="font-size:11px;color:#1C2B4A;font-weight:500;">Guardrails Sweep</div>
+              <div style="font-size:10px;color:var(--adm-text-muted);">Daily · 6:00 AM ET</div>
+            </div>
+          </div>
+          <div class="health-segment">
+            <span class="agent-dot up"></span>
+            <div style="flex:1;">
+              <div style="font-size:11px;color:#1C2B4A;font-weight:500;">Premium Vintage Refresh</div>
+              <div style="font-size:10px;color:var(--adm-text-muted);">Semi-annual · Jan + Jul</div>
+            </div>
+          </div>
+          <div class="health-segment">
+            <span class="agent-dot up"></span>
+            <div style="flex:1;">
+              <div style="font-size:11px;color:#1C2B4A;font-weight:500;">Renewal Window Scan</div>
+              <div style="font-size:10px;color:var(--adm-text-muted);">Weekly · Monday 7:00 AM</div>
+            </div>
+          </div>
+          <div class="health-segment">
+            <span class="agent-dot up"></span>
+            <div style="flex:1;">
+              <div style="font-size:11px;color:#1C2B4A;font-weight:500;">Benchmark Rebuild</div>
+              <div style="font-size:10px;color:var(--adm-text-muted);">Monthly · 1st of month</div>
+            </div>
+          </div>
+          <div class="health-segment">
+            <span class="agent-dot up"></span>
+            <div style="flex:1;">
+              <div style="font-size:11px;color:#1C2B4A;font-weight:500;">Billing Reconciliation</div>
+              <div style="font-size:10px;color:var(--adm-text-muted);">Monthly · 1st of month</div>
+            </div>
+          </div>
+          <div class="health-segment">
+            <span class="agent-dot up"></span>
+            <div style="flex:1;">
+              <div style="font-size:11px;color:#1C2B4A;font-weight:500;">Regulatory Calendar Check</div>
+              <div style="font-size:10px;color:var(--adm-text-muted);">Weekly · IRS + CMS feeds</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+  </main><!-- end .main -->
+</div><!-- end .main-wrap -->
+</div><!-- end .app -->
+
+<!-- DEMO NAV -->
+<div class="demo-nav" id="demoNav">
+  <button onclick="navPrev()">← Prev</button>
+  <span class="screen-label" id="screenLabel">A1 — Decision Intelligence</span>
+  <button onclick="navNext()">Next →</button>
+</div>
+
+<script>
+// ── Screen registry
+const SCREENS = [
+  { id: 'a1-dashboard', label: 'A1 — Decision Intelligence', role: 'actuary' },
+  { id: 'a2-feedback',  label: 'A2 — Feedback Patterns',    role: 'actuary' },
+  { id: 'a3-ruleset',   label: 'A3 — Ruleset + Library',    role: 'actuary' },
+  { id: 'ad1-revenue',  label: 'AD1 — Revenue Dashboard',   role: 'admin' },
+  { id: 'ad2-brokers',  label: 'AD2 — Advisor Accounts',     role: 'admin' },
+  { id: 'ad3-engine',   label: 'AD3 — Engine Health',       role: 'admin' },
+];
+
+let currentIdx = 0;
+let currentRole = 'actuary';
+let anonymized = false;
+
+function goTo(id) {
+  // Hide all screens
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+
+  const el = document.getElementById('screen-' + id);
+  if (el) el.classList.add('active');
+
+  document.getElementById('mainContent').scrollTop = 0;
+
+  const idx = SCREENS.findIndex(s => s.id === id);
+  if (idx >= 0) {
+    currentIdx = idx;
+    const s = SCREENS[idx];
+    // Auto switch role if screen belongs to other role
+    if (s.role !== currentRole) switchRole(s.role);
+  }
+
+  updateNavBar();
+  updateSidebarActive(id);
+}
+
+function updateSidebarActive(id) {
+  document.querySelectorAll('.act-sidebar-item').forEach(i => i.classList.remove('active'));
+  document.querySelectorAll('.adm-sidebar-item').forEach(i => i.classList.remove('active'));
+
+  const map = {
+    'a1-dashboard': 0, 'a2-feedback': 1, 'a3-ruleset': 2,
+    'ad1-revenue': 0, 'ad2-brokers': 1, 'ad3-engine': 2,
+  };
+  if (currentRole === 'actuary') {
+    const items = document.querySelectorAll('.act-sidebar-item');
+    const n = map[id];
+    if (items[n] !== undefined) items[n].classList.add('active');
+  } else {
+    const items = document.querySelectorAll('.adm-sidebar-item');
+    const n = map[id];
+    if (items[n] !== undefined) items[n].classList.add('active');
+  }
+}
+
+function switchRole(role) {
+  currentRole = role;
+  const sidebar = document.getElementById('sidebar');
+  const actInner = document.getElementById('act-sidebar-inner');
+  const admInner = document.getElementById('adm-sidebar-inner');
+  const roleBar = document.getElementById('roleBar');
+  const pillAct = document.getElementById('pill-act');
+  const pillAdm = document.getElementById('pill-adm');
+
+  if (role === 'actuary') {
+    sidebar.className = 'sidebar actuary';
+    actInner.style.display = 'block';
+    admInner.style.display = 'none';
+    roleBar.className = 'role-bar actuary-mode';
+    pillAct.className = 'role-pill active-act';
+    pillAdm.className = 'role-pill';
+    // Go to first actuary screen if not already on one
+    const cur = SCREENS[currentIdx];
+    if (!cur || cur.role !== 'actuary') goTo('a1-dashboard');
+  } else {
+    sidebar.className = 'sidebar admin';
+    actInner.style.display = 'none';
+    admInner.style.display = 'block';
+    roleBar.className = 'role-bar admin-mode';
+    pillAct.className = 'role-pill';
+    pillAdm.className = 'role-pill active-adm';
+    // Go to first admin screen if not already on one
+    const cur = SCREENS[currentIdx];
+    if (!cur || cur.role !== 'admin') goTo('ad1-revenue');
+  }
+}
+
+function navNext() {
+  // Within current role only
+  const roleScreens = SCREENS.filter(s => s.role === currentRole);
+  const curInRole = roleScreens.findIndex(s => s.id === SCREENS[currentIdx].id);
+  if (curInRole < roleScreens.length - 1) {
+    goTo(roleScreens[curInRole + 1].id);
+  }
+}
+
+function navPrev() {
+  const roleScreens = SCREENS.filter(s => s.role === currentRole);
+  const curInRole = roleScreens.findIndex(s => s.id === SCREENS[currentIdx].id);
+  if (curInRole > 0) {
+    goTo(roleScreens[curInRole - 1].id);
+  }
+}
+
+function updateNavBar() {
+  const s = SCREENS[currentIdx];
+  document.getElementById('screenLabel').textContent = s ? s.label : '';
+}
+
+function toggleBrokerDetail(id) {
+  const row = document.getElementById(id + '-detail');
+  const toggle = document.getElementById(id + '-toggle');
+  if (row) {
+    const isVisible = row.style.display !== 'none';
+    row.style.display = isVisible ? 'none' : 'table-row';
+    if (toggle) toggle.textContent = isVisible ? '▼' : '▲';
+  }
+}
+
+function toggleSensitivity() {
+  anonymized = document.getElementById('sensitivityToggle').checked;
+  document.getElementById('sensitivity-label').textContent = anonymized ? 'Anonymized' : 'Standard';
+
+  // Toggle broker name/firm/email visibility
+  document.querySelectorAll('.broker-name-cell').forEach(el => {
+    el.textContent = anonymized ? 'Broker •••••' : el.getAttribute('data-real') || el.textContent;
+  });
+  document.querySelectorAll('.broker-firm-cell').forEach(el => {
+    if (anonymized) {
+      el.setAttribute('data-real', el.textContent);
+      el.textContent = '••••• Benefits Group';
+    } else {
+      const real = el.getAttribute('data-real');
+      if (real) el.textContent = real;
+    }
+  });
+  document.querySelectorAll('.broker-email-cell').forEach(el => {
+    if (anonymized) {
+      el.setAttribute('data-real', el.textContent);
+      el.textContent = '•••••@•••••.com';
+    } else {
+      const real = el.getAttribute('data-real');
+      if (real) el.textContent = real;
+    }
+  });
+}
+
+// Init data attributes for anonymization
+document.querySelectorAll('.broker-name-cell').forEach(el => {
+  el.setAttribute('data-real', el.textContent);
+});
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') navNext();
+  if (e.key === 'ArrowLeft') navPrev();
+});
+
+// Simple bar heights for revenue chart
+document.querySelectorAll('.bar-jan').forEach(b => b.style.height = '28px');
+document.querySelectorAll('.bar-feb').forEach(b => b.style.height = '40px');
+document.querySelectorAll('.bar-mar').forEach(b => b.style.height = '56px');
+
+// Init
+goTo('a1-dashboard');
+</script>
+</body>
+</html>
